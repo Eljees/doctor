@@ -44,6 +44,7 @@ The doctor validates:
 - **Spreadsheet accessible** — the configured spreadsheet ID is accessible
 - **Sheet tab found** — the configured sheet tab exists and has rows
 - **Schema valid** — header row contains the required column names (`testId`, `disabledUntil`)
+- **Test IDs** — warns about leading or trailing whitespace and duplicate non-empty `testId` values. IDs are compared case-sensitively after trimming. Warnings list row numbers, not IDs.
 - **Date formats** — all `disabledUntil` values match `YYYY-MM-DD` (warns on invalid rows)
 - **Write permission** — for sync mode, the service account has editor role
 - **Reference sheets** — any linked tabs are accessible
