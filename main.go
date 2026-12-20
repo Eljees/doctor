@@ -151,14 +151,18 @@ func runChecks(ctx context.Context, cfg appConfig) []result {
 	}
 
 	// Step 5: Schema
-	_, disabledUntilCol, res := checkSchemaValid(values, resolvedName)
+	testIDCol, disabledUntilCol, res := checkSchemaValid(values, resolvedName)
 	results = append(results, res)
 	printResult(res)
 	if res.status == statusError {
 		return results
 	}
 
-	// Step 6: Date formats
+	// Step 6: Test IDs and date formats
+	res = checkTestIDs(values, testIDCol)
+	results = append(results, res)
+	printResult(res)
+
 	res = checkDateFormats(values, disabledUntilCol)
 	results = append(results, res)
 	printResult(res)
@@ -393,6 +397,39 @@ func checkSchemaValid(vr *sheets.ValueRange, sheetName string) (int, int, result
 		status: statusOK,
 		detail: strings.Join(header, ", "),
 	}
+}
+
+func checkTestIDs(vr *sheets.ValueRange, testIDCol int) result {
+	const label = "Test IDs"
+	if testIDCol < 0 {
+		return result{label: label, status: statusSkip, detail: "testId column not found"}
+	}
+
+	firstRow := make(map[string]int)
+	var warnings []string
+	for i, row := range vr.Values {
+		if i == 0 || testIDCol >= len(row) || row[testIDCol] == nil {
+			continue
+		}
+		rowNum := i + 1
+		raw := fmt.Sprint(row[testIDCol])
+		id := strings.TrimSpace(raw)
+		if id != raw {
+			warnings = append(warnings, fmt.Sprintf("whitespace in row %d", rowNum))
+		}
+		if id == "" {
+			continue
+		}
+		if first, seen := firstRow[id]; seen {
+			warnings = append(warnings, fmt.Sprintf("row %d duplicates row %d", rowNum, first))
+		} else {
+			firstRow[id] = rowNum
+		}
+	}
+	if len(warnings) > 0 {
+		return result{label: label, status: statusWarn, detail: strings.Join(warnings, "; ")}
+	}
+	return result{label: label, status: statusOK, detail: "all valid"}
 }
 
 func checkDateFormats(vr *sheets.ValueRange, disabledUntilCol int) result {
